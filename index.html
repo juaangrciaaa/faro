@@ -46,6 +46,8 @@ body.pres .phone{max-width:min(460px,calc((100vh - 170px)*9/18.5))}
 /* pantalla de la app */
 .scr{position:relative;height:100%;border-radius:34px;overflow:hidden;background:#f7fafb;color:#10303c;display:flex;flex-direction:column;font-size:calc(21px*var(--fs,1))}
 .bar{display:flex;justify-content:space-between;align-items:center;padding:10px 18px 4px;font-size:15px;color:#10303c;flex-shrink:0}
+button{touch-action:manipulation}
+.back{font-size:18px;font-weight:700;background:transparent;color:#12465a;border:0;min-height:44px;padding:4px 6px 4px 0;cursor:pointer}
 .help{font-size:18px;font-weight:700;background:#fff;color:#12465a;border:2px solid #12465a;border-radius:22px;min-height:44px;padding:4px 14px;cursor:pointer}
 .app{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 20px 20px;display:flex;flex-direction:column;gap:12px}
 .app>*{flex-shrink:0}
@@ -149,7 +151,13 @@ const mix=()=>{const s=set();return [s.f[1],s.o[0],s.f[4],s.o[1],s.f[0],s.o[2],s
 
 function hablar(t){if(!P.voz||S.quiet)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
 const strip=h=>h.replace(/<[^>]+>/g,'');
-function bar(){return `<div class="bar"><span class="clockfake">${cur.startsWith('lucia')?'Móvil de Lucía':'18:02'}</span>${cur.startsWith('lucia')||cur==='llamada'?'<span>Faro</span>':'<button class="help" data-help="1" aria-label="Ayuda">? Ayuda</button>'}</div>`}
+// Navegación igual en todas las pantallas: «‹ Volver» arriba a la izquierda, «? Ayuda» arriba a la derecha
+function backOf(k){return ({luego:'home',s0:'home',ob1:S.fromAjustes?'ajustes':null,ob2:'ob1',ob3:'ob2',ob4:S.fromAjustes?'ajustes':'ob3',ob5:S.fromAjustes?'ajustes':'ob4',
+ evo:S.evoFrom||'home',ajustes:'home',alerta:'home',informe:'alerta',contar:'alerta',lucia:S.luciaFrom||'home',lucia2:'enviado',borrar:'ajustes'})[k]||null}
+function bar(){const b=backOf(cur),L=cur.startsWith('lucia');
+ const left=b?`<button class="back" data-back="1" style="${L?'color:#fff':''}">‹ Volver</button>`:`<span class="clockfake">${L?'':'18:02'}</span>`;
+ const right=L?'<span>Móvil de Lucía</span>':'<button class="help" data-help="1" aria-label="Ayuda">? Ayuda</button>';
+ return `<div class="bar">${left}${right}</div>`}
 function top(n){return `<div class="top"><span>Ejercicio ${n} de 4</span><button class="speak" data-go="pausa">Pausa</button></div><div class="prog">${[1,2,3,4].map(i=>`<i class="${i<=n?'d':''}"></i>`).join('')}</div>`}
 const oye=k=>`<button class="speak" data-say="${k}">Escuchar instrucciones</button>`;
 
@@ -182,14 +190,14 @@ const HELP={
  e4i:'Vas a ver doce fotos. Toca las seis que viste en el primer ejercicio.',
  e4:'Toca las fotos que viste al principio. Si te equivocas, vuelve a tocarla para quitarla.',
  fin:'La sesión ya está guardada. Puedes volver al inicio o ver cómo vas.',
- evo:'Cada punto es una sesión. Si los puntos están dentro de la franja clara, todo va como siempre.',
+ evo:'Cada punto es una sesión. Si los puntos están dentro de la franja clara, todo va como siempre. Para salir, toca «Volver», arriba a la izquierda.',
  alerta:'Esto no es un diagnóstico. Elige qué quieres hacer: ver tu evolución, preparar un resumen, contárselo a Lucía o dejarlo para más tarde.',
  informe:'Este resumen es para enseñárselo a tu médico si quieres. Toca «Guardar en mi móvil».',
  contar:'Este es el mensaje que le llegará a Lucía. Si prefieres llamarla tú, toca «Mejor la llamo yo».',
- ajustes:'Aquí puedes cambiar la letra, la voz, tu momento de la semana o tu contacto de confianza.',
+ ajustes:'Aquí puedes cambiar la letra, la voz, tu momento de la semana o tu contacto de confianza. Para salir, toca «Volver», arriba a la izquierda.',
  borrar:'Si solo quieres descansar, mejor pausa Faro un mes. Borrar no se puede deshacer.',
  pausado:'Faro está en pausa. Cuando quieras volver, toca «Volver a activar Faro».',
- _:'Para seguir, toca el botón grande de abajo.'};
+ _:'Para seguir, toca el botón grande de abajo. Para volver a la pantalla anterior, toca «Volver», arriba a la izquierda.'};
 
 const V={
 lock:()=>`<div class="lock"><div>domingo, 20 de diciembre</div><div class="clock">18:00</div>
@@ -207,12 +215,12 @@ ${P.pausedUntil?`<div class="card"><p class="txt"><b>Faro está en pausa</b> has
 <p class="muted">${P.contacto?`Lucía puede ver ${P.ve==='todo'?'tu evolución completa':'si haces la sesión y si hay algún cambio'}. Puedes cambiarlo en Ajustes.`:'No has añadido contacto de confianza.'}</p></div>`,
 luego:()=>`${bar()}<div class="app"><p class="big">¿Cuándo te viene mejor?</p>
 ${['Dentro de 1 hora','Esta noche, a las 21:00','Mañana a la misma hora'].map(t=>`<button class="opt" data-later="${t}">${t}</button>`).join('')}
-<div class="grow"></div><button class="btn lite" data-go="home">Volver</button></div>`,
-luegoOk:()=>`${bar()}<div class="app"><p class="big">De acuerdo</p><p class="txt">Te aviso <b>${S.later.toLowerCase()}</b>. No tienes que acordarte tú.</p><div class="grow"></div><button class="btn" data-go="home">Entendido</button></div>`,
+</div>`,
+luegoOk:()=>`${bar()}<div class="app"><p class="big">De acuerdo</p><p class="txt">Te aviso <b>${S.later.toLowerCase()}</b>. No tienes que acordarte tú.</p><div class="grow"></div><button class="btn" data-go="home">Ir al inicio</button></div>`,
 ob1:()=>`${bar()}<div class="app"><p class="muted">Paso 1 de 5</p><p class="big">Faro te acompaña a cuidar tu memoria</p>
 <p class="txt">Una vez a la semana harás unos ejercicios cortos, como los de la consulta. Faro compara cada sesión <b>contigo misma</b>, no con otras personas.</p>
 <div class="card"><p class="txt"><b>No es un examen ni da diagnósticos.</b> Si nota un cambio que se mantiene, te lo dirá con calma para que tú decidas si hablarlo con tu médico.</p></div>
-<div class="grow"></div>${oye('ob1')}<button class="btn" data-go="ob2">Siguiente</button></div>`,
+<div class="grow"></div>${oye('ob1')}${S.fromAjustes?'':'<button class="btn" data-go="ob2">Siguiente</button>'}</div>`,
 ob2:()=>`${bar()}<div class="app"><p class="muted">Paso 2 de 5</p><p class="big">Tus datos son tuyos</p>
 <p class="txt">Lo que haces en Faro se guarda cifrado en tu móvil. No se lo enviamos a nadie: ni a tu médico ni a ninguna empresa.</p>
 <p class="txt">Tú decides quién más puede verlo, y puedes borrarlo todo cuando quieras.</p>
@@ -235,8 +243,8 @@ ${P.picked?`<div class="card"><b>Lucía</b> · hija</div>
 <button class="opt ${P.ve==='basico'?'on':''}" data-ve="basico">Lo básico: si hago la sesión y si hay un cambio</button>
 <button class="opt ${P.ve==='todo'?'on':''}" data-ve="todo">Todo: también mi evolución</button>
 <div class="grow"></div><button class="btn" data-go="${S.fromAjustes?'ajustes':'ob6'}" data-con="1">${S.fromAjustes?'Guardar':'Añadir a Lucía'}</button>`:
-`<button class="btn sec" data-pick="1">Elegir de mis contactos</button><div class="grow"></div>`}
-<button class="btn lite" data-go="${S.fromAjustes?'ajustes':'ob6'}" data-con="0">${S.fromAjustes?'Quitar contacto':'Ahora no'}</button></div>`,
+`<div class="grow"></div><button class="btn" data-pick="1">Elegir de mis contactos</button>`}
+<button class="btn sec" data-go="${S.fromAjustes?'ajustes':'ob6'}" data-con="0">${S.fromAjustes?'Quitar contacto':'Ahora no'}</button></div>`,
 ob6:()=>`${bar()}<div class="app"><p class="big">Todo listo</p>
 <p class="txt">Las tres primeras sesiones sirven para conocerte: serán tu punto de partida. A partir de ahí, Faro compara cada semana con lo que es normal para ti.</p>
 <div class="card"><p class="txt">Primera sesión: <b>${DIAS[P.dia]} a las ${P.hora}</b></p></div>
@@ -251,7 +259,7 @@ e1i:()=>`${bar()}<div class="app">${top(1)}<p class="big">Fotos para recordar</p
 e1:()=>`${bar()}<div class="app">${top(1)}<p class="muted">Foto ${S.photos+1} de 6</p>
 <div class="photo" role="img" aria-label="${set().n[S.photos]}">${set().f[S.photos]}</div>
 <p class="txt" style="text-align:center">¿Qué es? Dilo en voz alta.</p>
-<div class="grow"></div><button class="btn" data-ph="1">${S.photos<5?'Siguiente foto':'Hecho'}</button></div>`,
+<div class="grow"></div><button class="btn" data-ph="1">${S.photos<5?'Siguiente foto':'Siguiente ejercicio'}</button></div>`,
 e2i:()=>`${bar()}<div class="app">${top(2)}<p class="big">Une en orden</p>
 <p class="txt">Toca los círculos alternando número y letra: <b>1, A, 2, B, 3…</b> hasta la D. Sin prisa.</p>
 <div class="card"><p class="txt">Ejemplo: 1 → A → 2 → B</p></div>
@@ -263,14 +271,16 @@ ${ORDEN.map((o,i)=>`<button class="dot ${i<S.next?'ok':''}" style="left:${L[i][0
 <p class="muted" id="hint">${S.hint||''}</p><div class="grow"></div>${S.next>=8?'<button class="btn" data-go="e3i">Siguiente ejercicio</button>':''}</div>`},
 e3i:()=>`${bar()}<div class="app">${top(3)}<p class="big">Animales</p>
 <p class="txt">Durante un minuto, di en voz alta <b>todos los animales que se te ocurran</b>. Da igual el orden.</p>
+<div class="card"><p class="txt">Ejemplo: «perro, gato, vaca…»</p></div>
 <div class="grow"></div>${oye('e3i')}<button class="btn" data-go="e3" data-start="1">Empezar</button></div>`,
 e3:()=>`${bar()}<div class="app">${top(3)}<div class="ring" style="--p:${Math.round((60-S.left)/60*100)}"><b>Te escucho</b></div>
 <p class="muted" style="text-align:center">Tranquila, te aviso cuando acabe el minuto.</p>
 <div class="said">${S.said.map(a=>`<span>${a}</span>`).join('')}</div>
-${S.rec?'':'<p class="muted">Prototipo: si el móvil no permite usar el micrófono, la lista se simula (Mago de Oz).</p>'}
+<p class="muted">Prototipo: si el móvil no permite usar el micrófono, la lista se simula (Mago de Oz).</p>
 <div class="grow"></div><button class="btn sec" data-go="e4i" data-stop="1">He terminado</button></div>`,
 e4i:()=>`${bar()}<div class="app">${top(4)}<p class="big">¿Qué fotos viste?</p>
 <p class="txt">¿Te acuerdas de las fotos del principio? Toca las <b>6</b> que viste. Si dudas, elige la que te parezca.</p>
+<div class="card"><p class="txt">Ejemplo: si viste ☕, toca la taza.</p></div>
 <div class="grow"></div>${oye('e4i')}<button class="btn" data-go="e4">Empezar</button></div>`,
 e4:()=>`${bar()}<div class="app">${top(4)}<p class="txt">${S.sel.length<6?`Has elegido <b>${S.sel.length} de 6</b>`:'<b>Ya has elegido las 6.</b> Toca «Hecho».'}</p>
 <div class="grid">${mix().map((m,i)=>`<button class="pic ${S.sel.includes(i)?'on':''}" data-pic="${i}" aria-pressed="${S.sel.includes(i)}">${m}</button>`).join('')}</div>
@@ -278,12 +288,12 @@ e4:()=>`${bar()}<div class="app">${top(4)}<p class="txt">${S.sel.length<6?`Has e
 fin:()=>`${bar()}<div class="app"><p class="big">Sesión hecha. Gracias, Carmela</p>
 <p class="txt">Ya está guardada. Aquí no hay notas: Faro solo la usa para compararte contigo misma.</p>
 <div class="card hero"><p class="txt"><b>Próxima sesión</b></p><p class="txt muted">${DIAS[P.dia][0].toUpperCase()+DIAS[P.dia].slice(1)} 27 de diciembre, a las ${P.hora}</p></div>
-<div class="grow"></div><button class="btn" data-go="home">Volver al inicio</button><button class="btn lite" data-go="evo">Ver cómo voy</button></div>`,
+<div class="grow"></div><button class="btn" data-go="home">Ir al inicio</button><button class="btn sec" data-go="evo">Ver cómo voy</button></div>`,
 evo:()=>`${bar()}<div class="app"><p class="big">Cómo voy</p>
 <div class="card"><p class="txt">${S.cambio?'En tus <b>tres últimas sesiones</b>, recordar las fotos te ha costado más que de costumbre.':'Tus sesiones van <b>parecidas a las de otras semanas</b>.'}</p></div>
 <svg class="chart" id="chart" role="img" aria-label="Evolución de las últimas 10 sesiones"></svg>
 <p class="muted">Cada punto es una sesión. La franja clara es lo normal para ti, calculado con tus primeras sesiones.</p>
-<div class="grow"></div><button class="btn sec" data-go="${S.cambio?'alerta':'home'}">Volver</button></div>`,
+</div>`,
 alerta:()=>{S.cambio=true;return `${bar()}<div class="app"><p class="big">Carmela, hemos notado un cambio</p>
 <p class="txt">En tus tres últimas sesiones, recordar las fotos te ha costado más que otras semanas. Puede deberse a muchas cosas: dormir mal, un catarro, una preocupación…</p>
 <p class="txt"><b>Esto no es un diagnóstico.</b> ¿Qué quieres hacer?</p>
@@ -296,24 +306,24 @@ informe:()=>`${bar()}<div class="app"><p class="big">Resumen para la consulta</p
 <p class="txt">Las 7 primeras, dentro de su franja habitual. En las 3 últimas, más dificultad en el ejercicio de recordar fotos (basado en el Fototest). El resto de ejercicios, sin cambios.</p>
 <p class="muted">Faro no diagnostica. Este resumen solo sirve de apoyo para la conversación con su médico.</p></div>
 ${S.toast?`<div class="toast">${S.toast}</div>`:''}
-<div class="grow"></div><button class="btn" data-toast="Guardado en tu móvil. Puedes enseñarlo en la consulta.">Guardar en mi móvil</button><button class="btn lite" data-go="alerta">Volver</button></div>`,
+<div class="grow"></div><button class="btn" data-toast="Guardado en tu móvil. Puedes enseñarlo en la consulta.">Guardar en mi móvil</button></div>`,
 contar:()=>`${bar()}<div class="app"><p class="big">Contárselo a Lucía</p>
 <p class="txt">Le enviaremos este mensaje:</p>
 <div class="card"><p class="txt">«Carmela ha recibido un aviso de Faro y le gustaría hablarlo contigo.»</p></div>
 <p class="muted">No verá tus ejercicios. Solo este mensaje${P.ve==='todo'?' y tu evolución, como elegiste':''}.</p>
 <div class="grow"></div><button class="btn" data-go="enviado">Enviar</button><button class="btn sec" data-call="Lucía">Mejor la llamo yo</button></div>`,
-enviado:()=>`${bar()}<div class="app"><p class="big">Mensaje enviado a Lucía</p><p class="txt">Ella sabrá que quieres hablar. Lo demás lo decides tú.</p><div class="grow"></div><button class="btn" data-go="lucia2">Ver lo que le llega a Lucía</button><button class="btn lite" data-go="home">Ir al inicio</button></div>`,
+enviado:()=>`${bar()}<div class="app"><p class="big">Mensaje enviado a Lucía</p><p class="txt">Ella sabrá que quieres hablar. Lo demás lo decides tú.</p><div class="grow"></div><button class="btn" data-go="home">Ir al inicio</button><button class="btn sec" data-go="lucia2">Ver lo que le llega a Lucía</button></div>`,
 recordar:()=>`${bar()}<div class="app"><p class="big">De acuerdo</p><p class="txt">Te lo volveré a enseñar el <b>domingo 27</b>. Si el cambio desaparece, también te lo diré.</p><div class="grow"></div><button class="btn" data-go="home">Ir al inicio</button></div>`,
 lucia:()=>`${bar()}<div class="app"><p class="muted">SMS de Faro</p><p class="big">Tu madre, esta semana</p>
 <div class="card"><p class="txt"><b>Carmela hizo su sesión el domingo.</b></p><p class="muted">Todo parecido a otras semanas.</p></div>
 <p class="txt">Faro solo te escribe una vez a la semana, o si Carmela quiere contarte algo.</p>
 <div class="card"><p class="txt"><b>Si algún día recibes un aviso</b></p><p class="muted">Llámala con calma y pregúntale cómo está. Deja que sea ella quien cuente lo que quiera.</p></div>
-<div class="grow"></div><button class="btn lite" data-go="${APP?'ajustes':'home'}">Volver</button></div>`,
+</div>`,
 lucia2:()=>`${bar()}<div class="app"><p class="muted">SMS de Faro</p><p class="big">Mensaje de tu madre</p>
 <div class="card"><p class="txt"><b>Carmela ha recibido un aviso de Faro y le gustaría hablarlo contigo.</b></p></div>
 <p class="txt">Algunas ideas para esa conversación:</p>
 <div class="card"><p class="muted">Pregúntale primero cómo se encuentra. Recuerda que no es un diagnóstico. Si quiere ir al médico, ofrécete a acompañarla.</p></div>
-<div class="grow"></div><button class="btn" data-call="mamá">Llamar a mamá</button><button class="btn lite" data-go="home">Volver al móvil de Carmela</button></div>`,
+<div class="grow"></div><button class="btn" data-call="mamá">Llamar a mamá</button></div>`,
 llamada:()=>`<div class="call"><div class="av">${S.callee==='mamá'?'C':'L'}</div><p class="big" style="color:#fff">Llamando a ${S.callee}…</p>
 <p style="opacity:.85;font-size:.85em;margin:0">Prototipo: en la app real se abriría la llamada del teléfono.</p>
 <button class="btn end" data-go="${S.back||'home'}">Colgar</button></div>`,
@@ -323,14 +333,14 @@ ajustes:()=>`${bar()}<div class="app"><p class="big">Ajustes</p>
 <button class="opt ${P.voz?'on':''}" data-voz="1">${P.voz?'Voz activada':'Voz desactivada'}</button>
 <button class="opt" data-go="ob4" data-aj="1">Mi momento: ${DIAS[P.dia]}, ${P.hora}</button>
 <button class="opt" data-go="ob5" data-aj="1">Contacto de confianza: ${P.contacto?'Lucía':'ninguno'}</button>
-<button class="opt" data-go="ob1">Qué es Faro y qué no</button>
+<button class="opt" data-go="ob1" data-aj="1">Qué es Faro y qué no</button>
 <button class="opt" data-go="borrar">Pausar o borrar mis datos</button>
 <p class="muted" style="margin-top:10px"><b>Prototipo · probar escenarios</b></p>
 <button class="opt" data-go="lock">Ver cómo llega el aviso de la sesión</button>
 <button class="opt" data-go="alerta">Simular un aviso de cambio</button>
 <button class="opt" data-go="lucia">Ver lo que le llega a Lucía</button></div>`,
-borrar:()=>`${bar()}<div class="app"><p class="big">¿Pausar o borrar?</p><p class="txt">Si solo quieres descansar, puedes pausar Faro un mes: no te llegarán avisos y no se pierde nada.</p><p class="txt">Borrar quita tus sesiones y tu evolución de este móvil. No se puede deshacer.</p><div class="grow"></div><button class="btn" data-pause="1">Pausar Faro un mes</button><button class="btn sec" data-go="ajustes">No, volver</button><button class="btn lite" data-go="borrado">Sí, borrar todo</button></div>`,
-pausado:()=>`${bar()}<div class="app"><p class="big">Faro está en pausa</p><p class="txt">No te enviaré avisos hasta el <b>${P.pausedUntil}</b>. Tus sesiones siguen guardadas en tu móvil.</p><div class="grow"></div><button class="btn" data-go="home">Ir al inicio</button><button class="btn lite" data-unpause="1">Volver a activar Faro</button></div>`,
+borrar:()=>`${bar()}<div class="app"><p class="big">¿Pausar o borrar?</p><p class="txt">Si solo quieres descansar, puedes pausar Faro un mes: no te llegarán avisos y no se pierde nada.</p><p class="txt">Borrar quita tus sesiones y tu evolución de este móvil. No se puede deshacer.</p><div class="grow"></div><button class="btn" data-pause="1">Pausar Faro un mes</button><button class="btn sec" data-go="borrado">Sí, borrar todo</button></div>`,
+pausado:()=>`${bar()}<div class="app"><p class="big">Faro está en pausa</p><p class="txt">No te enviaré avisos hasta el <b>${P.pausedUntil}</b>. Tus sesiones siguen guardadas en tu móvil.</p><div class="grow"></div><button class="btn" data-go="home">Ir al inicio</button><button class="btn sec" data-unpause="1">Volver a activar Faro</button></div>`,
 borrado:()=>`${bar()}<div class="app"><p class="big">Datos borrados</p><p class="txt">Si vuelves algún día, empezarás de cero.</p><div class="grow"></div><button class="btn" data-go="ob1" data-reset="1">Empezar de nuevo</button></div>`
 };
 
@@ -365,7 +375,7 @@ recordar:['Recordar más tarde','Tarea 4.3.4',['Aplazar también es una decisió
 lucia:['Lo que ve Lucía','Escenario 4 · persona secundaria',['Un mensaje a la semana, corto. Lucía se queda tranquila sin vigilar a su madre.','Incluye un consejo para hablar con ella si algún día hay un aviso.'],['RT5','RF9','RF10','RC5','RL2']],
 lucia2:['Mensaje de Carmela','Escenario 3, viñeta 5',['A Lucía le llega solo lo que Carmela ha decidido enviar.'],['RF9','RF10','RE3']],
 llamada:['Llamada','Tareas 4.3.3 y 6.3',['En la app real se abre la llamada del propio teléfono.'],['RF12']],
-ajustes:['Ajustes','Tareas 1.2-1.4 y 5',['Todo lo de la configuración se puede cambiar después. Abajo, accesos para probar los escenarios del prototipo.'],['RD7','RF11','Shneiderman 6']],
+ajustes:['Ajustes','Tareas 1.2-1.4 y 5',['Todo lo de la configuración se puede cambiar después. Abajo, accesos para probar los escenarios del prototipo.','«‹ Volver» está siempre arriba a la izquierda y «? Ayuda» arriba a la derecha, en todas las pantallas (cambio tras probarlo en el iPhone).'],['RD7','RF11','Nielsen 4: consistencia']],
 borrar:['Pausar o borrar','Tarea 5.3',['Antes de algo que no se puede deshacer, se pregunta y se ofrece una alternativa (pausar).'],['RF11','RL3','Nielsen 5']],
 pausado:['Faro en pausa','Tarea 5 · plan 5',['Confirma la pausa y hasta cuándo dura (cambio del recorrido cognitivo).'],['RF11','Shneiderman 4: cierre']],
 borrado:['Datos borrados','Tarea 5.3',['Confirma que se ha hecho.'],['RL3']],
@@ -387,8 +397,8 @@ function render(){
   const scr=$('scr');scr.style.setProperty('--fs',P.fs);
   $('phone').classList.toggle('lucia',cur.startsWith('lucia'));
   scr.innerHTML=V[cur]();
-  if(S.paused2)scr.insertAdjacentHTML('beforeend',`<div class="sheet"><div class="in"><p class="big">Sesión en pausa</p><p class="txt">Tranquila, seguimos justo donde lo dejaste.</p><button class="btn" data-resume="1">Seguir</button><button class="btn lite" data-go="luego" data-resume="1">Terminar otro día</button></div></div>`);
-  if(S.help){const h=HELP[cur]||HELP._;scr.insertAdjacentHTML('beforeend',`<div class="sheet"><div class="in"><p class="big">Ayuda</p><p class="txt">${h}</p><p class="muted">Nada de lo que hagas aquí cuenta como un fallo.</p><button class="btn" data-sayhelp="1">Escuchar</button>${P.contacto?'<button class="btn sec" data-call="Lucía">Llamar a Lucía</button>':''}<button class="btn lite" data-helpclose="1">Cerrar</button></div></div>`)}
+  if(S.paused2)scr.insertAdjacentHTML('beforeend',`<div class="sheet"><div class="in"><p class="big">Sesión en pausa</p><p class="txt">Tranquila, seguimos justo donde lo dejaste.</p><button class="btn" data-resume="1">Seguir</button><button class="btn sec" data-go="luego" data-resume="1">Terminar otro día</button></div></div>`);
+  if(S.help){const h=HELP[cur]||HELP._;scr.insertAdjacentHTML('beforeend',`<div class="sheet"><div class="in"><p class="big">Ayuda</p><p class="txt">${h}</p><p class="muted">Nada de lo que hagas aquí cuenta como un fallo.</p><button class="btn sec" data-sayhelp="1">Escuchar</button>${P.contacto?'<button class="btn sec" data-call="Lucía">Llamar a Lucía</button>':''}<button class="btn" data-helpclose="1">Cerrar</button></div></div>`)}
   if(!APP){
     const w=WHY[S.help?'ayuda':S.paused2?'pausa':cur]||WHY.home;
     $('why').innerHTML=`<h2>${w[0]}</h2><p class="muted" style="margin:0;font-size:15px">${w[1]}</p><h3>Por qué es así</h3><ul>${w[2].map(t=>`<li>${t}</li>`).join('')}</ul><h3>Requisitos y principios</h3>${w[3].map(t=>`<span class="tag">${t}</span>`).join('')}<p class="note">Los códigos (RF2, RE1…) son los requisitos de la memoria. Datos de ejemplo, no reales.</p>`;
@@ -404,30 +414,38 @@ function go(k,spoken){if(!V[k])return;
   const sc=$('scr').querySelector('.app');if(sc)sc.scrollTop=0;
   if(spoken&&SAY[k])hablar(SAY[k]);}
 
-// Ejercicio de animales: voz real si el móvil lo permite; si no, se simula
-function stopRec(){if(S.rec){try{S.rec.onend=null;S.rec.stop()}catch(e){}S.rec=null}}
-function startAnimals(){clearInterval(S.timer);S.said=[];S.left=60;let i=0;
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(SR&&APP){try{const r=new SR();r.lang='es-ES';r.continuous=true;r.interimResults=false;
-    r.onresult=e=>{for(let j=e.resultIndex;j<e.results.length;j++){if(e.results[j].isFinal){e.results[j][0].transcript.toLowerCase().split(/[\s,.;]+/).filter(w=>w.length>2).forEach(w=>{if(!S.said.includes(w))S.said.push(w)})}}if(cur==='e3'&&!S.paused2&&!S.help)render()};
-    r.onerror=()=>{S.rec=null};r.onend=()=>{if(S.rec&&cur==='e3'){try{r.start()}catch(e){}}};
-    r.start();S.rec=r}catch(e){S.rec=null}}
+// Ejercicio de animales. Solo se actualizan el anillo y la lista (no toda la pantalla),
+// para que «Pausa» y «He terminado» respondan siempre al toque.
+function upd3(){if(cur!=='e3')return;const r=document.querySelector('.ring'),l=document.querySelector('.said');
+  if(r)r.style.setProperty('--p',Math.round((60-S.left)/60*100));
+  if(l)l.innerHTML=S.said.map(a=>`<span>${a}</span>`).join('')}
+function stopRec(){if(S.rec){try{S.rec.onend=null;S.rec.onresult=null;S.rec.abort()}catch(e){}S.rec=null}}
+function startRec(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||!APP||S.noRec)return;
+  try{const r=new SR();r.lang='es-ES';r.continuous=true;r.interimResults=false;
+    r.onresult=e=>{for(let j=e.resultIndex;j<e.results.length;j++){if(e.results[j].isFinal){e.results[j][0].transcript.toLowerCase().split(/[\s,.;]+/).filter(w=>w.length>2).forEach(w=>{if(!S.said.includes(w))S.said.push(w)})}}upd3()};
+    r.onerror=()=>{S.noRec=true;S.rec=null};   // si falla una vez, se simula (Mago de Oz) y no se vuelve a pedir el micrófono
+    r.onend=()=>{S.rec=null};                  // no se reinicia solo: evita avisos repetidos del micrófono en el iPhone
+    r.start();S.rec=r}catch(e){S.rec=null;S.noRec=true}}
+function startAnimals(){clearInterval(S.timer);stopRec();S.said=[];S.left=60;S.simI=0;startRec();
   S.timer=setInterval(()=>{if(cur!=='e3'){clearInterval(S.timer);stopRec();return}
     if(S.paused2||S.help)return;
-    S.left-=3;if(!S.rec&&i<ANIM.length&&Math.random()<.8)S.said.push(ANIM[i++]);
-    if(S.left<=0){clearInterval(S.timer);stopRec();hablar('Se acabó el minuto. Muy bien.');go('e4i');return}render()},1500)}
+    S.left-=1.5;
+    if(!S.rec&&S.simI<ANIM.length&&Math.random()<.45)S.said.push(ANIM[S.simI++]);
+    if(S.left<=0){clearInterval(S.timer);stopRec();hablar('Se acabó el minuto. Muy bien.');go('e4i',true);return}
+    upd3()},1500)}
 
 document.addEventListener('click',e=>{
   if(e.target.id==='pbtn'){document.body.classList.toggle('pres');e.target.textContent=document.body.classList.contains('pres')?'Ver con explicaciones':'Modo presentación';render();return}
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.jump){S.paused2=false;S.help=false;S.fromAjustes=false;if(d.jump==='alerta')S.cambio=true;if(d.jump==='evo'&&cur!=='alerta')S.cambio=false;if(d.jump==='s0'){S.photos=0}go(d.jump,true);return}
+  if(d.back){const t=backOf(cur);if(t){if(t==='ajustes'||t==='home')S.fromAjustes=false;go(t)}return}
   if(d.help){S.help=true;render();return}
   if(d.helpclose){S.help=false;render();return}
   if(d.sayhelp){hablar(HELP[cur]||HELP._);return}
   if(d.say){hablar(SAY[d.say]||d.say);return}
   if(d.call){S.back=cur;S.callee=d.call;S.help=false;go('llamada');return}
-  if(d.resume){S.paused2=false;if(d.go){go(d.go);return}render();return}
-  if(d.go==='pausa'){S.paused2=true;render();return}
+  if(d.resume){S.paused2=false;if(d.go){go(d.go);return}render();if(cur==='e3')startRec();return}
+  if(d.go==='pausa'){S.paused2=true;stopRec();render();return}
   if(d.fs){P.fs=+d.fs;save();render();return}
   if(d.voz){P.voz=!P.voz;save();render();return}
   if(d.dia){P.dia=d.dia;save();render();return}
@@ -447,10 +465,12 @@ document.addEventListener('click',e=>{
   if(d.week){P.week++;save()}
   if(d.reset){const w=P.week;P=Object.assign({},D);P.picked=false;P.week=w;save()}
   if(d.stop){clearInterval(S.timer);stopRec()}
+  if(d.go==='evo'&&cur!=='evo')S.evoFrom=cur;
+  if(d.go==='lucia')S.luciaFrom=cur;
   if(d.go){if(d.go==='alerta')S.cambio=true;if(d.go==='lock')S.cambio=false;S.toast='';go(d.go,true);if(d.start)startAnimals()}
 });
 document.addEventListener('keydown',e=>{if(!APP&&e.key==='p'&&!e.metaKey&&!e.ctrlKey)$('pbtn').click()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&/^e\d$/.test(cur)){S.paused2=true;render()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&/^e\d$/.test(cur)){S.paused2=true;stopRec();render()}});
 // Enlaces directos a pantallas (para la memoria y el vídeo)
 const start=location.hash.slice(1);
 if(start==='alerta'||start==='evo-cambio'){S.cambio=true}
